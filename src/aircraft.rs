@@ -43,6 +43,9 @@ pub enum AircraftKind {
     /// The Eurofighter Typhoon: the European canard delta, its Meteors and ASRAAMs, its keys
     /// with dot-matrix legends.
     Typhoon,
+    /// The HMMWV M1151 (an up-armoured Humvee): the first ground vehicle, driven
+    /// (`flight::ground`) from the driver's seat, its M2 fired from the gunner's turret.
+    Humvee,
 }
 
 /// The exterior model drawn from the cockpit: without its canopy glass, and without the parts
@@ -269,9 +272,14 @@ impl Hmd {
 }
 
 impl AircraftSpec {
-    /// The exterior model's number (`model`: "aircraft_NNN").
+    /// The exterior model's number (`model`: "aircraft_NNN", a vehicle's "vehicles_NNN").
     pub fn model_number(&self) -> i32 {
-        self.model.trim_start_matches("aircraft_").parse().unwrap_or(-1)
+        self.model.rsplit('_').next().and_then(|n| n.parse().ok()).unwrap_or(-1)
+    }
+
+    /// A ground vehicle (driven by `flight::ground`): no ejection seat, no flying.
+    pub fn vehicle(&self) -> bool {
+        self.flight().ground.is_some()
     }
 
     /// Height (m, aircraft frame) over the aircraft position, the ground contact point, of the
@@ -664,6 +672,93 @@ static AH1Z: AircraftSpec = AircraftSpec {
     gunner_seat: None,
     console: None,
     flight: FlightConstants::ah1z,
+};
+
+/// A point of the HMMWV model (tools/models/humvee.py: metres, x right, y forward, z up, the
+/// origin on the ground midway between the axles) in the aircraft frame.
+const fn humvee_point(x: f32, y: f32, z: f32) -> Vec3 {
+    const K: f32 = 16.384;
+    model_point(HUMVEE_LIFT, x * K, z * K, -y * K)
+}
+
+/// The HMMWV's model origin is on the ground under its wheels; clear of the ground overlays.
+const HUMVEE_LIFT: f32 = 0.05;
+
+/// The HMMWV's model state slots (tools/models/humvee.py): the gunner's turret in azimuth and
+/// its M2 in elevation, the wheels' roll (the helicopters' rotor slot).
+pub const HUMVEE_TURRET_SLOTS: (usize, usize) = (30, 31);
+pub const HUMVEE_WHEEL_SLOT: usize = 17;
+/// The HMMWV's turret ring's centre (aircraft frame) and the M2's trunnion over it, its barrel's length from
+/// the trunnion to the muzzle (humvee.py `RING`, `TRUNNION`; the M2's 1.14 m barrel).
+pub const HUMVEE_RING: Vec3 = humvee_point(0.0, -0.12, 1.91);
+const HUMVEE_TRUNNION: Vec3 = humvee_point(0.0, -0.12 + 0.30, 1.91 + 0.36);
+const HUMVEE_BARREL: f32 = 1.45;
+
+/// The HMMWV's M2 muzzle (aircraft frame) with the turret turned to `azimuth` and the gun
+/// raised to `elevation` (rad, from the vehicle's frame).
+pub fn humvee_muzzle(azimuth: f32, elevation: f32) -> Vec3 {
+    HUMVEE_TRUNNION + crate::avionics::pod_dir(azimuth, elevation) * HUMVEE_BARREL
+}
+
+/// The slot values of the HMMWV's turret turned to `azimuth` (right +) and its M2 raised to
+/// `elevation` (up +, rad): the turret turns about the model's z (clockwise seen from above for
+/// a right turn), the gun about its x.
+pub fn humvee_turret_values(azimuth: f32, elevation: f32) -> (i16, i16) {
+    let bam = |a: f32| (a / std::f32::consts::TAU * 65536.0) as i32 as i16;
+    (bam(azimuth), bam(-elevation))
+}
+
+static HUMVEE: AircraftSpec = AircraftSpec {
+    model: "vehicles_300",
+    model_lift: HUMVEE_LIFT,
+    // The driver's (left front) seat: behind the steering wheel (its hub at y 0.42, z 1.24),
+    // the head under the roof (inside 1.80).
+    eye: humvee_point(-0.48, -0.12, 1.62),
+    cockpit_view: Some(CockpitView {
+        // The windshield's and the doors' armoured glass: the cockpit model's own glass instead;
+        // the body drawn from inside round the cab. The exterior's simple cab interior (its
+        // floor, dashboard block, tunnel and seats: humvee.py `interior`, x within 1.02 m of
+        // the centre line, from the rear seats' backs to the dashboard, under the roof) is the
+        // cockpit model's.
+        canopy_colours: &[144, 145],
+        cut: (Vec3::new(-0.54, -1.09, -0.86), Vec3::new(1.50, 0.14, 0.98)),
+        two_sided: true,
+        // The turret and its M2 are the gunner's cockpit model's (with its see-through
+        // armoured glass); the wheels unseen from the seats.
+        parts: false,
+    }),
+    cockpit: (PanelStyle::Humvee, "cockpit_humvee"),
+    cockpit_size: 1.0,
+    vr_scale: 1.25 * 0.7,
+    vr_eye_height: None,
+    hud_scale: crate::hud::modern::SCALE,
+    vr_hud_scale: 2.0 * crate::hud::modern::SCALE,
+    bomb_bay: false,
+    helicopter: false,
+    // The M2 in the gunner's turret, aimed by the gunner.
+    turret: true,
+    pod: None,
+    hmd: Hmd::None,
+    muzzle: Some(humvee_point(0.0, 1.63, 2.27)),
+    // The gunner's eye over the ring: the turret's sight looks from there.
+    sight: Some(humvee_point(0.0, -0.62, 2.42)),
+    // The exhaust under the right side, ahead of the rear wheel.
+    exhaust: humvee_point(0.95, -0.80, 0.45),
+    nozzles: &[],
+    nozzle_radius: 0.0,
+    nozzle_rect: None,
+    swing_wing: false,
+    vtol: false,
+    ground_radar: false,
+    asw: false,
+    // The gunner stands in the turret ring behind the M2.
+    gunner_seat: Some(CrewSeat {
+        style: PanelStyle::Humvee,
+        model: "cockpit_humvee_gunner",
+        eye: humvee_point(0.0, -0.62, 2.42),
+    }),
+    console: None,
+    flight: FlightConstants::humvee,
 };
 
 /// A point of the RAH-66 model (tools/models/comanche.py, as `ah1z_point`) in the aircraft frame.
@@ -1953,7 +2048,7 @@ pub fn wingtips(kind: AircraftKind, sweep: f32) -> Option<[Vec3; 2]> {
         // The high wings.
         C5 => (Vec3::new(34.0, 0.29, 4.7), None),
         AC130 => (Vec3::new(20.2, 2.33, -0.8), None),
-        UH60 | MH60R | AH1Z | AH64 | RAH66 | OH58 | CH47 => return None,
+        UH60 | MH60R | AH1Z | AH64 | RAH66 | OH58 | CH47 | Humvee => return None,
     };
     let mut tip = tip;
     if let (Some((px, pz)), Some(w)) = (pivot, spec.flight().aero.swing_wing) {
@@ -1978,6 +2073,11 @@ impl AircraftKind {
     /// close air support against columns (`stealth_mission::gunship`).
     pub fn spectre(self) -> bool {
         self == AircraftKind::AC130
+    }
+
+    /// The HMMWV M1151: a ground vehicle, its driver's seat and the gunner's turret.
+    pub fn humvee(self) -> bool {
+        self == AircraftKind::Humvee
     }
 
     /// The AH-64: an attack helicopter with a gunner's front cockpit.
@@ -2005,6 +2105,7 @@ impl AircraftKind {
     /// seat, the A-6's right seat, the F-14's and the Tornado's back seats.
     pub fn crew_seat(self) -> bool {
         self.spectre()
+            || self.humvee()
             || self.apache()
             || self.kiowa()
             || self.comanche()
@@ -2082,7 +2183,7 @@ impl AircraftKind {
         self == AircraftKind::F117
     }
 
-    pub const ALL: [AircraftKind; 26] = [
+    pub const ALL: [AircraftKind; 27] = [
         AircraftKind::F117,
         AircraftKind::F117Retro,
         AircraftKind::F16,
@@ -2109,6 +2210,7 @@ impl AircraftKind {
         AircraftKind::CH47,
         AircraftKind::C5,
         AircraftKind::AC130,
+        AircraftKind::Humvee,
     ];
 
     /// What another pilot flies.
@@ -2196,6 +2298,7 @@ impl AircraftKind {
             AircraftKind::F35C => &F35C,
             AircraftKind::Rafale => &RAFALE,
             AircraftKind::Typhoon => &TYPHOON,
+            AircraftKind::Humvee => &HUMVEE,
         }
     }
 
@@ -2228,6 +2331,7 @@ impl AircraftKind {
             AircraftKind::F35C => "f35c",
             AircraftKind::Rafale => "rafale",
             AircraftKind::Typhoon => "typhoon",
+            AircraftKind::Humvee => "humvee",
         }
     }
 
@@ -2282,6 +2386,8 @@ impl AircraftKind {
                     && *k == AircraftKind::Typhoon)
                 || (matches!(s.as_str(), "c130" | "gunship" | "spectre" | "ac130h" | "ac130u")
                     && *k == AircraftKind::AC130)
+                || (matches!(s.as_str(), "hmmwv" | "m1151" | "m1151a1" | "hummer")
+                    && *k == AircraftKind::Humvee)
         })
     }
 
@@ -2313,6 +2419,7 @@ impl AircraftKind {
             AircraftKind::F35C => "F-35C Lightning II",
             AircraftKind::Rafale => "Rafale C",
             AircraftKind::Typhoon => "Eurofighter Typhoon",
+            AircraftKind::Humvee => "HMMWV M1151",
         }
     }
 }
@@ -2818,7 +2925,7 @@ mod tests {
         for kind in AircraftKind::ALL {
             let spec = kind.spec();
             let Some([l, r]) = wingtips(kind, 0.0) else {
-                assert!(spec.helicopter, "{kind:?}");
+                assert!(spec.helicopter || spec.vehicle(), "{kind:?}");
                 continue;
             };
             assert_eq!(l, Vec3::new(-r.x, r.y, r.z));

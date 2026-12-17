@@ -16,6 +16,7 @@ sim-bad-drop = Epäonnistunut pudotus
 sim-secondary-target = Sivukohde
 sim-primary-target = Pääkohde
 sim-troops-inserted = Joukot maissa
+sim-squad-aboard = Ryhmä kyydissä
 sim-time-expired = Aika loppui
 sim-cargo-delivered = Lasti toimitettu
 sim-safe-landing = Turvallinen lasku

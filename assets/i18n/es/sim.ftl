@@ -15,6 +15,7 @@ sim-bad-drop = Lanzamiento fallido
 sim-secondary-target = Objetivo secund.
 sim-primary-target = Objetivo principal
 sim-troops-inserted = Tropas desembarcadas
+sim-squad-aboard = Escuadra a bordo
 sim-time-expired = Tiempo agotado
 sim-cargo-delivered = Carga entregada
 sim-safe-landing = Aterrizaje correcto

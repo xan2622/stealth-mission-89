@@ -16,6 +16,7 @@ sim-bad-drop = Neveiksmīga nomešana
 sim-secondary-target = Papildmērķis
 sim-primary-target = Galvenais mērķis
 sim-troops-inserted = Karaspēks izsēdināts
+sim-squad-aboard = Nodaļa ir iekāpusi
 sim-time-expired = Laiks beidzies
 sim-cargo-delivered = Krava piegādāta
 sim-safe-landing = Droša nosēšanās

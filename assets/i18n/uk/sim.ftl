@@ -16,6 +16,7 @@ sim-bad-drop = Невдале скидання
 sim-secondary-target = Дод. ціль
 sim-primary-target = Основна ціль
 sim-troops-inserted = Десант висаджено
+sim-squad-aboard = Відділення на борту
 sim-time-expired = Час вичерпано
 sim-cargo-delivered = Вантаж доставлено
 sim-safe-landing = Успішна посадка

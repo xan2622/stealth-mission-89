@@ -16,6 +16,7 @@ sim-bad-drop = Titim lochtach
 sim-secondary-target = Sprioc thán.
 sim-primary-target = Príomhsprioc
 sim-troops-inserted = Trúpaí curtha i dtír
+sim-squad-aboard = Scuad ar bord
 sim-time-expired = Am caite
 sim-cargo-delivered = Lasta seachadta
 sim-safe-landing = Tuirlingt shábháilte

@@ -15,6 +15,7 @@ sim-bad-drop = 투하 실패
 sim-secondary-target = 부 표적
 sim-primary-target = 주 표적
 sim-troops-inserted = 병력 투입 완료
+sim-squad-aboard = 분대 탑승 완료
 sim-time-expired = 시간 초과
 sim-cargo-delivered = 화물 인도 완료
 sim-safe-landing = 안전 착륙

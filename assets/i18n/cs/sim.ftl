@@ -15,6 +15,7 @@ sim-bad-drop = Špatný shoz
 sim-secondary-target = Vedl. cíl
 sim-primary-target = Hlavní cíl
 sim-troops-inserted = Vojáci vysazeni
+sim-squad-aboard = Družstvo na palubě
 sim-time-expired = Čas vypršel
 sim-cargo-delivered = Náklad doručen
 sim-safe-landing = Bezpečné přistání

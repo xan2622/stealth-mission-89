@@ -16,6 +16,7 @@ sim-bad-drop = Неточный сброс
 sim-secondary-target = Запасная цель
 sim-primary-target = Основная цель
 sim-troops-inserted = Войска высажены
+sim-squad-aboard = Отделение на борту
 sim-time-expired = Время вышло
 sim-cargo-delivered = Груз доставлен
 sim-safe-landing = Успешная посадка

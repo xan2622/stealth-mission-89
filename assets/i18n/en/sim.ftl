@@ -19,6 +19,7 @@ sim-bad-drop = Bad Drop
 sim-secondary-target = Second. target
 sim-primary-target = Primary target
 sim-troops-inserted = Troops inserted
+sim-squad-aboard = Squad aboard
 sim-time-expired = Time expired
 sim-cargo-delivered = Cargo delivered
 sim-safe-landing = Safe Landing

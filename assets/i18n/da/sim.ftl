@@ -16,6 +16,7 @@ sim-bad-drop = Dårligt nedkast
 sim-secondary-target = Sekund. mål
 sim-primary-target = Primært mål
 sim-troops-inserted = Tropper indsat
+sim-squad-aboard = Gruppen er om bord
 sim-time-expired = Tiden er udløbet
 sim-cargo-delivered = Last leveret
 sim-safe-landing = Sikker landing

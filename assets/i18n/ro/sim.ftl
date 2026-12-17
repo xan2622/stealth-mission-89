@@ -16,6 +16,7 @@ sim-bad-drop = Lansare ratată
 sim-secondary-target = Țintă secund.
 sim-primary-target = Țintă principală
 sim-troops-inserted = Trupe debarcate
+sim-squad-aboard = Grupa este la bord
 sim-time-expired = Timp expirat
 sim-cargo-delivered = Marfă livrată
 sim-safe-landing = Aterizare reușită

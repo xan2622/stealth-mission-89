@@ -74,7 +74,13 @@ enum Phase {
     Lift,
     /// In the hover, climbing.
     Hover,
+    /// A ground vehicle's driver: on to the waypoint (`flight::ground::Autodrive`).
+    Drive,
 }
+
+/// The AI driver drives this fast (m/s, ~45 km/h) and stops this short of the waypoint (m).
+const DRIVE_SPEED: f32 = 12.5;
+const DRIVE_STOP: f32 = 25.0;
 
 /// The nose comes up at this much over the stall speed, to this pitch (rad), by the stick at
 /// this gain (per rad).
@@ -163,6 +169,15 @@ pub(crate) fn take_off(
         }
         return;
     }
+    // A ground vehicle: the AI drives to the waypoint and stops there, wherever it is.
+    if let Some(v) = k.ground {
+        if !takeoff.active() {
+            info!("crew takeoff: driving");
+            *takeoff = CrewTakeoff { phase: Some(Phase::Drive), ..default() };
+        }
+        drive(&mut a, pos, &waypoints, &v, &mut takeoff);
+        return;
+    }
     if !takeoff.active() {
         // Only from where the sortie started: not after a landing.
         if !a.on_ground || a.has_flown {
@@ -231,6 +246,29 @@ pub(crate) fn take_off(
             a.on_ground
         );
     }
+}
+
+/// A ground vehicle's AI driver, one frame: to the current waypoint, stopping there (no
+/// waypoint: it stays where it is).
+fn drive(
+    a: &mut Aircraft,
+    pos: &WorldPos,
+    waypoints: &crate::hud::Waypoints,
+    v: &crate::flight::ground::Vehicle,
+    takeoff: &mut CrewTakeoff,
+) {
+    // (Held on the brakes, not on the stick: held back while stopped, that is reverse.)
+    a.brakes = waypoints.target().is_none();
+    let controls = match waypoints.target() {
+        Some(w) => crate::flight::ground::Autodrive {
+            goal: crate::world::wu_to_bevy(w.east, w.north, 0.0),
+            speed: DRIVE_SPEED.min(v.top_speed() * 0.8),
+            stop: DRIVE_STOP,
+        }
+        .controls(a, pos),
+        None => FlightControls::default(),
+    };
+    takeoff.controls = Some(controls);
 }
 
 /// Flies a jet's take-off one frame.

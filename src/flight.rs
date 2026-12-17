@@ -19,6 +19,7 @@ use crate::world::{Theater, WU, WorldPos, bevy_to_wu, wu_to_bevy};
 
 pub mod arrest;
 pub mod catapult;
+pub mod ground;
 pub mod heli;
 pub mod modern;
 pub mod terrain_follow;
@@ -152,6 +153,8 @@ pub struct FlightConstants {
     pub aero: modern::Aero,
     /// Helicopters: the rotor, flown by the helicopter model (`heli`) instead.
     pub heli: Option<heli::Rotor>,
+    /// Ground vehicles: the wheels, driven by the ground model (`ground`) instead.
+    pub ground: Option<ground::Vehicle>,
     /// The autopilot follows the terrain (`terrain_follow`) instead of holding the altitude.
     pub terrain_following: bool,
     /// Always flies the modern model (the classic one's speed formula has no room for a heavy's
@@ -177,6 +180,7 @@ impl Default for FlightConstants {
             roll_rate: 1.0,
             aero: modern::Aero::F117,
             heli: None,
+            ground: None,
             terrain_following: false,
             modern_only: false,
         }
@@ -186,7 +190,12 @@ impl Default for FlightConstants {
 impl FlightConstants {
     /// The engine has an afterburner.
     pub fn afterburner(&self) -> bool {
-        self.heli.is_none() && self.aero.ab_thrust_ratio > 0.0
+        self.heli.is_none() && self.ground.is_none() && self.aero.ab_thrust_ratio > 0.0
+    }
+
+    /// A ground vehicle (it drives, never flies).
+    pub fn vehicle(&self) -> bool {
+        self.ground.is_some()
     }
 
     /// F-16C: the F-15's gravity term, faster, 9 g and a quicker roll.
@@ -514,6 +523,17 @@ impl FlightConstants {
         Self { fuel: 2500.0, bingo: 400.0, heli: Some(heli::Rotor::AH64), ..default() }
     }
 
+    /// HMMWV M1151: the ground model; 95 l of diesel (176 lb), bingo 30.
+    pub fn humvee() -> Self {
+        Self {
+            fuel: 176.0,
+            bingo: 30.0,
+            landing: 0,
+            ground: Some(ground::Vehicle::HUMVEE),
+            ..default()
+        }
+    }
+
     /// CH-47F: the helicopter model; 6800 lb of fuel, bingo 1200.
     pub fn ch47() -> Self {
         Self { fuel: 6800.0, bingo: 1200.0, heli: Some(heli::Rotor::CH47), ..default() }
@@ -702,6 +722,8 @@ pub struct Aircraft {
     modern: modern::State,
     /// Helicopter model state.
     heli: heli::State,
+    /// The ground model's state (ground vehicles).
+    ground: ground::State,
 }
 
 /// Fuel in a full external tank (lb; the classic game's transfer, 0x76C).
@@ -829,6 +851,7 @@ impl Aircraft {
             decks: Vec::new(),
             modern: modern::State::default(),
             heli: heli::State::turning(),
+            ground: ground::State::default(),
         }
     }
 
@@ -845,6 +868,31 @@ impl Aircraft {
     /// Main rotor angle as drawn (rad; helicopters).
     pub fn rotor_angle(&self) -> f32 {
         self.heli.angle
+    }
+
+    /// The wheels' angle as they roll, as drawn (rad; ground vehicles).
+    pub fn wheel_angle(&self) -> f32 {
+        self.ground.wheel_angle
+    }
+
+    /// The front wheels' lock (rad, right positive; ground vehicles).
+    pub fn steer_angle(&self) -> f32 {
+        self.ground.steer
+    }
+
+    /// Speed along the heading (m/s; negative backing up; ground vehicles).
+    pub fn drive_speed(&self) -> f32 {
+        self.ground.speed
+    }
+
+    /// In reverse (ground vehicles).
+    pub fn in_reverse(&self) -> bool {
+        self.ground.reverse
+    }
+
+    /// The accelerator and the brake pedal as held (0..1; ground vehicles).
+    pub fn pedals(&self) -> (f32, f32) {
+        (self.ground.pedal, self.ground.brake)
     }
 
     /// Engine torque (1 = 100%; helicopters).
@@ -1191,6 +1239,7 @@ impl Aircraft {
     pub fn restart_motion(&mut self) {
         self.modern = modern::State::default();
         self.heli = heli::State::default();
+        self.ground = ground::State::default();
     }
 
     /// Flies on after the mission's end (carried on, rearmed): ended again by a new landing once
@@ -1283,7 +1332,11 @@ fn step_flight(
     // A V/STOL type always flies the modern model (the classic one can't hover), and so does a
     // heavy.
     let classic =
-        settings.classic_flight && k.heli.is_none() && k.aero.vtol.is_none() && !k.modern_only;
+        settings.classic_flight
+            && k.heli.is_none()
+            && !k.vehicle()
+            && k.aero.vtol.is_none()
+            && !k.modern_only;
     let max_dt = if classic { 1.0 / 60.0 } else { 1.0 / 120.0 };
     let pivot = settings.aircraft.spec().pivot_height();
     for (mut a, mut pos, mut tf) in &mut q {
@@ -1296,7 +1349,9 @@ fn step_flight(
                 a.move_trim(controls.trim.clamp(Vec2::NEG_ONE, Vec2::ONE) * TRIM_RATE * dt);
             }
             let before = a.orientation;
-            if let Some(r) = &k.heli {
+            if let Some(v) = &k.ground {
+                ground::step(&mut a, &mut pos, &mut tf, dt, controls, &k, v, theater.as_deref());
+            } else if let Some(r) = &k.heli {
                 heli::step(&mut a, &mut pos, &mut tf, dt, controls, &k, r, theater.as_deref());
             } else if classic {
                 step_one(&mut a, &mut pos, &mut tf, dt, controls, &k, &tables, theater.as_deref());

@@ -16,6 +16,7 @@ sim-bad-drop = Nesėkmingas numetimas
 sim-secondary-target = Antr. taikinys
 sim-primary-target = Pagrindinis taikinys
 sim-troops-inserted = Kariai išlaipinti
+sim-squad-aboard = Skyrius įlipo
 sim-time-expired = Laikas baigėsi
 sim-cargo-delivered = Krovinys pristatytas
 sim-safe-landing = Saugus tūpimas

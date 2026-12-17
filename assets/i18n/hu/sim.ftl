@@ -16,6 +16,7 @@ sim-bad-drop = Rossz ledobás
 sim-secondary-target = Másodl. célpont
 sim-primary-target = Elsődleges célpont
 sim-troops-inserted = Csapatok beszállítva
+sim-squad-aboard = A raj beszállt
 sim-time-expired = Az idő lejárt
 sim-cargo-delivered = Rakomány leszállítva
 sim-safe-landing = Biztonságos leszállás

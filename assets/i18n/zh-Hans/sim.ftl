@@ -14,6 +14,7 @@ sim-bad-drop = 投放失败
 sim-secondary-target = 次要目标
 sim-primary-target = 主要目标
 sim-troops-inserted = 部队已投送
+sim-squad-aboard = 小队已登车
 sim-time-expired = 时间已到
 sim-cargo-delivered = 货物已送达
 sim-safe-landing = 安全着陆

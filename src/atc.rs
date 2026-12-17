@@ -1142,6 +1142,7 @@ pub(crate) fn callsign(
         K::AC130 => "Spectre",
         K::AH64 => "Apache",
         K::MH60R => "Seahawk",
+        K::Humvee => "Mustang",
     };
     format!("{name} {flight}-{position}")
 }
@@ -1202,7 +1203,8 @@ fn control(
     mut tts: ResMut<crate::tts::Tts>,
 ) {
     let (Some(combat), Ok((a, pos))) = (combat, player.single()) else { return };
-    if !settings.atc || a.ended.is_some() || time.delta_secs() <= 0.0 {
+    // A ground vehicle drives off without a tower: no clearance, no pattern.
+    if !settings.atc || a.ended.is_some() || time.delta_secs() <= 0.0 || settings.aircraft.spec().vehicle() {
         return;
     }
     // In a campaign only a sortie is flown: not the Ops screen (the aircraft parked behind

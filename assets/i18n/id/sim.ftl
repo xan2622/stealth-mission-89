@@ -15,6 +15,7 @@ sim-bad-drop = Penjatuhan meleset
 sim-secondary-target = Target sekunder
 sim-primary-target = Target utama
 sim-troops-inserted = Pasukan diturunkan
+sim-squad-aboard = Regu sudah naik
 sim-time-expired = Waktu habis
 sim-cargo-delivered = Kargo terkirim
 sim-safe-landing = Pendaratan aman

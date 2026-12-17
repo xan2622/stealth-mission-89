@@ -16,6 +16,7 @@ sim-bad-drop = Αποτυχημένη ρίψη
 sim-secondary-target = Δευτερ. στόχος
 sim-primary-target = Κύριος στόχος
 sim-troops-inserted = Τα στρατεύματα αποβιβάστηκαν
+sim-squad-aboard = Η ομάδα επιβιβάστηκε
 sim-time-expired = Ο χρόνος έληξε
 sim-cargo-delivered = Το φορτίο παραδόθηκε
 sim-safe-landing = Ασφαλής προσγείωση
